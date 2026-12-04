@@ -1,0 +1,336 @@
+{
+  "name": "ai-intake-triage-workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Client & Support Intake Form",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Sender Name"
+            },
+            {
+              "fieldLabel": "Email"
+            },
+            {
+              "fieldLabel": "Message"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.7,
+      "position": [
+        0,
+        0
+      ],
+      "id": "9d854ec2-cfab-42d5-aa98-79f677ff3ea4",
+      "name": "On form submission",
+      "webhookId": "d137f405-035b-4ad9-bcad-c27989eccb89"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an operations triage assistant. Classify this incoming message.\n\nSender: {{ $json['Sender Name'] }}\nMessage: {{ $json['Message'] }}\n\nRules:\n- category: one of Bug Report, Sales, Support, Internship, Other\n- priority: one of High, Medium, Low (High only for broken systems, urgent deadlines, or revenue blockers)\n- summary: one concise sentence under 20 words",
+        "hasOutputParser": true,
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        224,
+        0
+      ],
+      "id": "3e381048-76c4-4395-9d20-1dbc9fdd4b02",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        112,
+        208
+      ],
+      "id": "7f33c60c-0302-4c38-921c-e22e30a5e6eb",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "9u4QyLmPip14Bpnv",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"category\": \"Bug Report\",\n  \"priority\": \"High\",\n  \"summary\": \"Checkout page returns 500 error for live customers.\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        352,
+        208
+      ],
+      "id": "8dd58ebb-59e8-4563-83f3-b71bdef91c16",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1cLqiIwP7vuiJO22yDzmnOVTHV34NOZLb-3dWJ2ULHI0",
+          "mode": "list",
+          "cachedResultName": "AI Lead & Support Triage Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1cLqiIwP7vuiJO22yDzmnOVTHV34NOZLb-3dWJ2ULHI0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1cLqiIwP7vuiJO22yDzmnOVTHV34NOZLb-3dWJ2ULHI0/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ $now.toISO() }}",
+            "Sender Name": "={{ $('On form submission').item.json['Sender Name'] }}",
+            "Email": "={{ $('On form submission').item.json['Email'] }}",
+            "Message": "={{ $('On form submission').item.json['Message'] }}",
+            "Category": "={{ $json.output.category }}",
+            "Priority": "={{ $json.output.priority }}",
+            "Summary": "={{ $json.output.summary }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Sender Name",
+              "displayName": "Sender Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Message",
+              "displayName": "Message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Category",
+              "displayName": "Category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Priority",
+              "displayName": "Priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Summary",
+              "displayName": "Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        576,
+        0
+      ],
+      "id": "8376147b-1ac4-4326-999d-2d8e6183fc8d",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YVmdgHMg16n9V8vC",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "c44e8b48-728a-409a-9183-caed15488048",
+              "leftValue": "={{ $('Basic LLM Chain').item.json.output.priority }}",
+              "rightValue": "High",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        800,
+        0
+      ],
+      "id": "ac8107b0-2f61-432f-8d31-adf4a1b35fa8",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "sendTo": "sohamdellstorage@gmail.com",
+        "subject": "=[HIGH PRIORITY] {{ $('Basic LLM Chain').item.json.output.category }} - {{ $('On form submission').item.json['Sender Name'] }}",
+        "emailType": "text",
+        "message": "=Urgent intake logged in Google Sheets.\n\nSender: {{ $('On form submission').item.json['Sender Name'] }} ({{ $('On form submission').item.json['Email'] }})\nCategory: {{ $('Basic LLM Chain').item.json.output.category }}\nSummary: {{ $('Basic LLM Chain').item.json.output.summary }}\n\nOriginal Message:\n{{ $('On form submission').item.json['Message'] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1024,
+        -128
+      ],
+      "id": "401a8795-b8df-4bdf-92a1-79234c652114",
+      "name": "Send a message",
+      "webhookId": "f2a0ae31-66b9-4929-a674-a8005aad861e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "LOaQ4B8Xw4YdkPOg",
+          "name": "Gmail account 5"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "9677032c-cf4a-4980-8a2d-8cd5ca0f3ff9",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0d5d27ad14ffe4a5fdcdb23a345ac81fdfcc1de2071d843c2ae0040f1409c765"
+  },
+  "nodeGroups": [],
+  "id": "dz6jrhFm8irMBOaJ",
+  "tags": []
+}
